@@ -23,7 +23,7 @@
 }
 
 body {
-  --bg-photo: url("images/bg/forest-light.jpg");
+  --bg-photo: url("images/bg/forest-canopy.jpg");
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
