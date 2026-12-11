@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1ecdf">
+  <!-- 確認期間だけ。一般公開するときは、この1行を消す（消し忘れると検索に出ない）。 -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>komorebi — きょうの献立</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data/items.js" defer></script>
+  <script src="data/prices.js" defer></script>
+  <script src="data/seasons.js" defer></script>
+  <script src="data/recipes.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <svg class="botanical-definitions" aria-hidden="true" focusable="false">
+    <symbol id="botanical-branch" viewBox="0 0 300 560">
+      <path class="botanical-stem" d="M24 540C132 432 154 251 275 25"></path>
+      <g class="botanical-leaves">
+        <path d="M75 465C31 459 14 423 24 385C63 391 87 423 75 465Z"></path>
+        <path d="M91 438C132 435 158 400 153 359C113 365 86 397 91 438Z"></path>
+        <path d="M113 365C72 351 62 313 80 279C116 294 133 328 113 365Z"></path>
+        <path d="M132 332C171 320 189 283 177 244C140 258 121 293 132 332Z"></path>
+        <path d="M159 255C124 235 123 198 148 169C179 190 190 226 159 255Z"></path>
+        <path d="M180 218C217 199 227 161 207 126C174 147 163 184 180 218Z"></path>
+        <path d="M211 145C183 117 191 82 221 59C246 87 246 123 211 145Z"></path>
+        <path d="M231 112C261 85 259 50 231 23C204 50 204 84 231 112Z"></path>
+      </g>
+      <g class="botanical-veins">
+        <path d="M75 465C61 434 44 407 24 385M91 438C111 408 134 382 153 359M113 365C104 334 91 305 80 279M132 332C148 301 165 271 177 244M159 255C155 224 151 194 148 169M180 218C191 185 200 153 207 126M211 145C216 116 219 85 221 59M231 112C231 82 231 51 231 23"></path>
+      </g>
+    </symbol>
+  </svg>
+  <svg class="botanical-backdrop botanical-backdrop-left" viewBox="0 0 300 560" aria-hidden="true" focusable="false">
+    <use href="#botanical-branch"></use>
+  </svg>
+  <svg class="botanical-backdrop botanical-backdrop-right" viewBox="0 0 300 560" aria-hidden="true" focusable="false">
+    <use href="#botanical-branch"></use>
+  </svg>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="komorebi ホーム">
+        <span class="brand-mark" aria-hidden="true">k</span>
+        <span>komorebi</span>
+      </a>
+      <span class="topbar-note">食べることから、暮らしをたのしく。</span>
+    </header>
+
+    <div class="app-tabs" role="tablist" aria-label="画面の切り替え">
+      <button class="app-tab" id="tab-plan" type="button" role="tab" aria-selected="true" aria-controls="panel-plan">献立</button>
+      <button class="app-tab" id="tab-shopping" type="button" role="tab" aria-selected="false" aria-controls="panel-shopping" tabindex="-1">買い物リスト</button>
+      <button class="app-tab" id="tab-explore" type="button" role="tab" aria-selected="false" aria-controls="panel-explore" tabindex="-1">料理を探す</button>
+      <button class="app-tab" id="tab-ledger" type="button" role="tab" aria-selected="false" aria-controls="panel-ledger" tabindex="-1">記録</button>
+    </div>
+
+    <main>
+      <div class="tab-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan">
+        <section class="hero" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR WEEKLY TABLE</p>
+            <h1 id="page-title">今週のごはん、<br><span>いっしょに考えよう。</span></h1>
+            <p class="hero-copy">冷蔵庫にあるもので、無理なくおいしい一週間。</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="hero-sun"></span>
+            <span class="hero-leaf leaf-one">✳</span>
+            <span class="hero-leaf leaf-two">✳</span>
+            <span class="hero-bowl">🥗</span>
+            <span class="hero-ingredients" aria-hidden="true"><span>🥬</span><span>🍅</span><span>🥒</span></span>
+            <span class="hero-label">旬の食材から</span>
+            <span class="hero-sparkle">✦</span>
+          </div>
+        </section>
+
+        <section class="pantry-panel panel" aria-labelledby="pantry-title">
+          <div class="section-heading pantry-heading">
+            <div class="heading-with-icon">
+              <span class="section-icon pantry-icon" aria-hidden="true">▤</span>
+              <div>
+                <p class="section-kicker">WHAT'S IN YOUR FRIDGE?</p>
+                <h2 id="pantry-title">冷蔵庫の食材</h2>
+              </div>
+            </div>
+            <span class="item-count" id="pantry-count" aria-live="polite"></span>
+          </div>
+          <p class="section-description">食材と残量は任意で登録できます。登録した食材に合わせて、献立の提案内容が変わります。</p>
+          <form class="ingredient-form" id="ingredient-form">
+            <label class="sr-only" for="ingredient-input">食材を追加</label>
+            <input id="ingredient-input" type="text" maxlength="80" placeholder="食材名（例：鶏もも肉）" autocomplete="off" required>
+            <label class="sr-only" for="ingredient-quantity">食材の量</label>
+            <input class="quantity-input" id="ingredient-quantity" type="number" min="0.1" max="99999" step="any" placeholder="量（任意）">
+            <label class="sr-only" for="ingredient-unit">量の単位</label>
+            <select class="unit-select" id="ingredient-unit" aria-label="食材の量の単位">
+              <option value="g">g</option>
+              <option value="kg">kg</option>
+              <option value="個">個</option>
+              <option value="本">本</option>
+              <option value="枚">枚</option>
+              <option value="袋">袋</option>
+              <option value="丁">丁</option>
+              <option value="束">束</option>
+              <option value="パック">パック</option>
+              <option value="ml">ml</option>
+              <option value="L">L</option>
+              <option value="玉">玉</option>
+              <option value="切れ">切れ</option>
+              <option value="かけ">かけ</option>
+            </select>
+            <button class="primary-button" type="submit"><span aria-hidden="true">＋</span> 食材を追加</button>
+          </form>
+          <ul class="ingredient-list" id="ingredient-list" aria-label="登録した食材"></ul>
+          <p class="pantry-hint" id="pantry-hint"></p>
+          <div class="household-row">
+            <div class="household-fields" aria-label="食事をする人数">
+              <span class="household-label">食べる人数</span>
+              <label>大人 <input id="adult-count" type="number" min="0" max="20" step="1" value="2" inputmode="numeric"> 人</label>
+              <label>子ども <input id="child-count" type="number" min="0" max="20" step="1" value="0" inputmode="numeric"> 人</label>
+            </div>
+            <p class="serving-note" id="serving-note">分量は大人1人＝1人分、子ども1人＝約0.6人分で計算します。</p>
+            <button class="primary-button suggest-button" id="generate-plan" type="button"><span aria-hidden="true">✦</span> この人数で献立を提案</button>
+          </div>
+        </section>
+
+        <section class="weekly-section" aria-labelledby="weekly-title">
+          <div class="section-heading weekly-heading">
+            <div>
+              <p class="section-kicker">A LITTLE PLAN FOR EVERY DAY</p>
+              <h2 id="weekly-title">1週間の献立</h2>
+              <p class="week-range" id="week-range"></p>
+            </div>
+            <div class="weekly-actions">
+              <button class="text-button" id="today-button" type="button">今日へ戻る</button>
+              <button class="text-button" id="shopping-toggle" type="button" aria-controls="panel-shopping">買い物リストへ <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div class="week-nav" role="group" aria-label="表示する週">
+            <button class="week-nav-button" id="prev-week" type="button"><span aria-hidden="true">←</span> 前の週</button>
+            <button class="week-nav-button" id="next-week" type="button">次の週 <span aria-hidden="true">→</span></button>
+            <button class="week-nav-button" id="copy-week" type="button">前の週を写す</button>
+          </div>
+          <p class="week-status" id="week-status" role="status"></p>
+          <div class="seasonal-box">
+            <h3 class="seasonal-title" id="seasonal-month"></h3>
+            <ul class="seasonal-list" id="seasonal-list"></ul>
+            <p class="seasonal-note">地域によって1〜2か月ずれます。</p>
+          </div>
+          <p class="plan-allergen-line">
+            避けたい食材：<span class="plan-allergen-status" id="plan-allergen-status">未設定</span>
+            <button class="text-button" id="open-allergen-settings" type="button">設定を開く</button>
+          </p>
+          <ol class="week-overview" id="week-overview" aria-label="この週の主菜"></ol>
+          <div class="weekly-grid" id="weekly-grid" aria-live="polite"></div>
+          <p class="allergen-reminder weekly-reminder">※献立カードのアレルギー表示は、材料名から判定した目安です。原材料表示を必ず確認してください。</p>
+        </section>
+      </div>
+
+      <div class="tab-panel" id="panel-shopping" role="tabpanel" aria-labelledby="tab-shopping" hidden>
+        <section class="shopping-panel" id="shopping-panel" aria-labelledby="shopping-title">
+          <div class="shopping-heading">
+            <div>
+              <p class="section-kicker">YOUR SHOPPING LIST</p>
+              <h2 id="shopping-title">買い足すもの</h2>
+              <p class="shopping-week" id="shopping-week"></p>
+              <p class="shopping-note">表示している週の主菜の目安量です。登録した残量は差し引いています。</p>
+            </div>
+            <p id="shopping-summary" tabindex="-1"></p>
+          </div>
+          <ul class="shopping-list" id="shopping-list"></ul>
+          <p class="shopping-note shopping-price-note">金額は「約N円（目安）」です。地域・時期・買う量で変わります。</p>
+          <p class="shopping-note shopping-own-note" id="shopping-own-note" hidden>「記録」の印の金額は、「記録」タブに入れた直近の値で計算しています。</p>
+          <div class="home-items" id="home-items" hidden>
+            <h3 class="home-items-title">家にある物（買い物リストから除外）</h3>
+            <ul class="home-item-list" id="home-item-list"></ul>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-panel" id="panel-explore" role="tabpanel" aria-labelledby="tab-explore" hidden>
+        <section aria-labelledby="explore-title">
+          <div class="section-heading explore-heading">
+            <div>
+              <p class="section-kicker">A RECIPE FOR YOUR MOMENT</p>
+              <h2 id="explore-title">料理を探す</h2>
+            </div>
+            <p class="results-count" id="results-count" aria-live="polite"></p>
+          </div>
+
+          <div class="filter-panel">
+            <label class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <span class="sr-only">料理や食材で検索</span>
+              <input id="search-input" type="search" placeholder="料理名や食材で検索">
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">ジャンル</span>
+              <select id="genre-filter">
+                <option value="all">すべてのジャンル</option>
+                <option value="和食">和食</option>
+                <option value="洋食">洋食</option>
+                <option value="中華">中華</option>
+                <option value="韓国">韓国</option>
+                <option value="エスニック">エスニック</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">カテゴリ</span>
+              <select id="category-filter">
+                <option value="all">すべてのカテゴリ</option>
+                <option value="ごはん">ごはん</option>
+                <option value="麺">麺</option>
+                <option value="おかず">おかず</option>
+                <option value="スープ">スープ</option>
+                <option value="サラダ">サラダ</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">シーン</span>
+              <select id="occasion-filter">
+                <option value="all">すべてのシーン</option>
+                <option value="時短">時短</option>
+                <option value="記念日">記念日</option>
+                <option value="作り置き">作り置き</option>
+                <option value="ヘルシー">ヘルシー</option>
+                <option value="子ども向け">子ども向け</option>
+              </select>
+            </label>
+          </div>
+
+          <details class="allergen-panel" id="allergen-settings">
+            <summary class="allergen-summary">
+              <span class="allergen-summary-title">避けたいアレルゲン・食材</span>
+              <span class="allergen-status" id="allergen-status" aria-live="polite">未設定</span>
+            </summary>
+            <div class="allergen-content">
+              <p class="allergen-intro">チェックした食材を含むレシピは、週間献立と料理一覧の両方から除外します。</p>
+              <fieldset class="allergen-fieldset">
+                <legend class="sr-only">避けたいアレルゲンを選択</legend>
+                <div class="allergen-options">
+                  <label class="allergen-option"><input type="checkbox" data-allergen="egg"><span>卵</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="milk"><span>乳</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="wheat"><span>小麦</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="buckwheat"><span>そば</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="peanut"><span>落花生</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="shrimp"><span>えび</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="crab"><span>かに</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="walnut"><span>くるみ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="abalone"><span>あわび</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="squid"><span>いか</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="salmon-roe"><span>いくら</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="orange"><span>オレンジ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="cashew"><span>カシューナッツ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="kiwi"><span>キウイ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="soy"><span>大豆</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="sesame"><span>ごま</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="salmon"><span>さけ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="mackerel"><span>さば</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="beef"><span>牛肉</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="chicken"><span>鶏肉</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="banana"><span>バナナ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="pork"><span>豚肉</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="macadamia"><span>マカダミアナッツ</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="peach"><span>もも</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="yam"><span>やまいも</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="apple"><span>りんご</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="gelatin"><span>ゼラチン</span></label>
+                  <label class="allergen-option"><input type="checkbox" data-allergen="almond"><span>アーモンド</span></label>
+                </div>
+              </fieldset>
+              <label class="custom-allergen-label" for="custom-avoid-ingredients">その他の避けたい食材（任意）</label>
+              <input class="custom-allergen-input" id="custom-avoid-ingredients" type="text" maxlength="4049" placeholder="例：トマト、玉ねぎ（「、」区切り）" autocomplete="off" aria-describedby="custom-allergen-hint custom-allergen-error">
+              <p class="custom-allergen-hint" id="custom-allergen-hint">レシピの材料名に含まれる文字で照合します。1件は80字まで、合計50件まで。設定はこのブラウザー内に保存されます。</p>
+              <p class="custom-allergen-error" id="custom-allergen-error" aria-live="polite"></p>
+              <p class="allergen-warning" role="note"><strong>ご注意：</strong>この機能は安全を保証しません。市販の調味料・加工品の原材料や製造ラインでの混入までは判定できないため、必ず個別の商品表示や調理環境を確認してください。</p>
+            </div>
+          </details>
+          <p class="allergen-reminder">※アレルゲン表示は、レシピに記載された材料名からの目安です。必ず商品ごとの原材料表示も確認してください。</p>
+
+          <div class="quick-filters" role="group" aria-label="料理の絞り込み">
+            <button class="quick-filter is-active" type="button" data-stock-filter="all" aria-pressed="true">すべて</button>
+            <button class="quick-filter" type="button" data-stock-filter="ready" aria-pressed="false">冷蔵庫の食材で作れる</button>
+            <button class="quick-filter" type="button" data-stock-filter="buy" aria-pressed="false">買い足して作れる</button>
+            <button class="quick-filter favorite-filter" id="favorites-filter" type="button" aria-pressed="false"><span aria-hidden="true">♡</span> お気に入り</button>
+          </div>
+
+          <div class="recipe-grid" id="recipe-grid"></div>
+          <div class="no-results" id="no-results" hidden>
+            <span aria-hidden="true">⌕</span>
+            <p>現在の検索条件やアレルギー設定に合う料理が見つかりませんでした。</p>
+            <button class="text-button" id="reset-filters" type="button">検索条件をリセット</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-panel" id="panel-ledger" role="tabpanel" aria-labelledby="tab-ledger" hidden>
+        <section class="panel ledger-panel" aria-labelledby="ledger-title">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">MY SHOPPING NOTES</p>
+              <h2 id="ledger-title">買った物の記録</h2>
+            </div>
+            <span class="item-count" id="ledger-count" aria-live="polite"></span>
+          </div>
+          <p class="section-description">買った物を手で入力する簡単な家計簿です。データはこの端末のブラウザーにだけ保存され、外へは送りません。レシートの画像は保存できません。氏名・住所・カード番号などは書かないでください。</p>
+          <form class="ledger-form" id="ledger-form">
+            <label class="ledger-field">日付
+              <input id="ledger-date" type="date" required>
+            </label>
+            <label class="ledger-field">品名
+              <input id="ledger-item" type="text" maxlength="80" placeholder="例：鶏もも肉" autocomplete="off" required>
+            </label>
+            <label class="ledger-field">金額（円）
+              <input id="ledger-amount" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="例：398" required>
+            </label>
+            <label class="ledger-field">買った量（任意）
+              <span class="ledger-quantity-row">
+                <input id="ledger-quantity" type="number" min="0.1" max="99999" step="any" inputmode="decimal" placeholder="例：300" aria-label="買った量">
+                <select id="ledger-unit" aria-label="買った量の単位">
+                  <option value="g">g</option>
+                  <option value="kg">kg</option>
+                  <option value="ml">ml</option>
+                  <option value="L">L</option>
+                  <option value="個">個</option>
+                  <option value="本">本</option>
+                  <option value="枚">枚</option>
+                  <option value="袋">袋</option>
+                  <option value="丁">丁</option>
+                  <option value="束">束</option>
+                  <option value="パック">パック</option>
+                  <option value="玉">玉</option>
+                  <option value="切れ">切れ</option>
+                  <option value="かけ">かけ</option>
+                </select>
+              </span>
+            </label>
+            <label class="ledger-field">店名（任意）
+              <input id="ledger-store" type="text" maxlength="40" placeholder="例：近所のスーパー" autocomplete="off">
+            </label>
+            <button class="primary-button ledger-submit" type="submit"><span aria-hidden="true">＋</span> 記録する</button>
+          </form>
+          <p class="ledger-hint">買った量を入れると、その品名の値段を買い物リストの「約N円（目安）」に使えます（食材の量の単位に合うとき）。</p>
+          <p class="ledger-message" id="ledger-message" role="status"></p>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="receipt-title">
+          <h2 class="ledger-title" id="receipt-title">レシートから入力</h2>
+          <p class="ledger-hint">写真は端末の外へ送らず、保存もしません。写真から文字を読み取る部品はまだ入っていないため、今は読み取った文字を下の欄に貼り付けて試せます。「確定して記録する」を押すまで、記録には書きません。</p>
+          <label class="ledger-field receipt-photo-field">レシートの写真（見ながら入力するための表示だけです）
+            <input id="receipt-photo" type="file" accept="image/*" capture="environment">
+          </label>
+          <img class="receipt-preview" id="receipt-preview" alt="選んだレシートの写真" hidden>
+          <form class="receipt-form" id="receipt-form">
+            <label class="ledger-field">読み取り結果の文字
+              <textarea id="receipt-text" rows="8" maxlength="6000" spellcheck="false" placeholder="1行に1品。例：&#10;ﾄﾘﾓﾓﾆｸ 398&#10;牛乳 1000ml 198 軽&#10;合計 596"></textarea>
+            </label>
+            <div class="ledger-form">
+              <label class="ledger-field">日付
+                <input id="receipt-date" type="date" required>
+              </label>
+              <label class="ledger-field">店名（任意）
+                <input id="receipt-store" type="text" maxlength="40" placeholder="例：近所のスーパー" autocomplete="off">
+              </label>
+              <button class="week-nav-button receipt-parse" type="submit">文字を解析する</button>
+            </div>
+          </form>
+          <p class="ledger-message" id="receipt-message" role="status"></p>
+          <div class="receipt-review" id="receipt-review" hidden>
+            <h3 class="receipt-subtitle">読み取り結果を確かめる</h3>
+            <p class="receipt-check" id="receipt-check" role="status"></p>
+            <ul class="receipt-warnings" id="receipt-warnings"></ul>
+            <ul class="receipt-rows" id="receipt-rows"></ul>
+            <datalist id="receipt-name-options"></datalist>
+            <div class="ledger-actions">
+              <button class="week-nav-button" id="receipt-add" type="button">行を追加</button>
+              <button class="primary-button" id="receipt-confirm" type="button">確定して記録する</button>
+              <button class="week-nav-button" id="receipt-cancel" type="button">やめる</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="ledger-trend-title">
+          <h2 class="ledger-title" id="ledger-trend-title">お金の推移</h2>
+          <div id="ledger-trend"></div>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="ledger-list-title">
+          <h2 class="ledger-title" id="ledger-list-title">月ごとの記録</h2>
+          <div id="ledger-months"></div>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="ledger-prices-title">
+          <h2 class="ledger-title" id="ledger-prices-title">自分の価格メモ（直近の値）</h2>
+          <p class="ledger-hint">記録から、品名ごとに直近の値段を出しています。買い物リストの目安に優先して使います。</p>
+          <ul class="ledger-price-list" id="ledger-price-list"></ul>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="ledger-data-title">
+          <h2 class="ledger-title" id="ledger-data-title">データの書き出しと消去</h2>
+          <p class="ledger-hint">書き出しは、この端末にファイルとして保存するだけで、外へは送りません。消去は、このタブの記録だけが対象です（献立や設定は消えません）。</p>
+          <div class="ledger-actions">
+            <button class="week-nav-button" id="ledger-export" type="button">記録を書き出す</button>
+            <button class="week-nav-button ledger-danger" id="ledger-clear" type="button">記録をすべて消す</button>
+          </div>
+          <p class="ledger-confirm" id="ledger-clear-confirm" hidden>
+            <span>記録をすべて消します。元に戻せません。よろしいですか。</span>
+            <button class="ledger-danger-solid" id="ledger-clear-yes" type="button">消す</button>
+            <button class="week-nav-button" id="ledger-clear-no" type="button">やめる</button>
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-mark" aria-hidden="true">✳</span>
+      <span>今日のごはんが、いい時間になりますように。</span>
+      <span class="illustration-note">料理ごとの絵文字と食材アイコンで表示 · 入力した内容はこの端末のブラウザーにだけ保存されます</span>
+    </footer>
+  </div>
+</body>
+</html>
